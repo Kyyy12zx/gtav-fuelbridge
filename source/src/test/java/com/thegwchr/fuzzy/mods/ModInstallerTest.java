@@ -86,6 +86,32 @@ public class ModInstallerTest {
         assertFalse(new File(root, ".dupe-path.installing").exists());
     }
 
+    @Test public void rejectsManagementWhenMetadataIdDoesNotMatchDirectory() throws Exception {
+        File archive = zip("tampered.zip", "data.txt", "safe");
+        File root = temporary.newFolder("tampered-mods");
+        ModInstaller.InstalledMod installed =
+                ModInstaller.installZip(archive, root, "trusted-mod", "Trusted Mod");
+
+        try (FileOutputStream output = new FileOutputStream(
+                new File(installed.directory, "install.properties"))) {
+            output.write("id=other-mod\\nname=Trusted Mod\\nfiles=1\\n".getBytes("UTF-8"));
+        }
+
+        try {
+            ModInstaller.setEnabled(root, "trusted-mod", true);
+            fail("Expected mismatched metadata to be rejected");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("metadata"));
+        }
+        try {
+            ModInstaller.uninstall(root, "trusted-mod");
+            fail("Expected mismatched metadata to block uninstall");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("metadata"));
+        }
+        assertTrue(installed.directory.exists());
+    }
+
     private File zip(String name, String entry, String value) throws IOException {
         File archive = new File(temporary.getRoot(), name);
         try (ZipOutputStream output = new ZipOutputStream(new FileOutputStream(archive))) {
