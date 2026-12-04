@@ -47,3 +47,10 @@ The absence of the developer's Android source does not make all modification imp
 The public repository must not be used to store the user's original APK or private download credentials. A future CI workflow needs a private, authorized way to supply the APK (for example, a private artifact store or a temporary authenticated download), and must never print credentials into logs.
 
 This is a feasible investigation path, not a completed integration. The current environment has not yet established a verified game-tick hook or vehicle speed/engine-state feed. Until those are proven, a rebuilt APK would not honestly qualify as a working fuel-system port. No APK was modified by this documentation update.
+
+
+## Re-uploaded target APK integrity and inventory (2026-12-04)
+
+A fresh user-provided copy of `GTA_V_NS_TRAINER_V2.3 POSTING.apk` was inspected read-only. SHA-256: `f60b4fa8217d688b36096b9ed9847b0a5d5670c1993b7c88827f43622a6bcb24`. The file is 80 MiB and passes ZIP integrity testing. It contains five DEX files (`classes.dex` through `classes5.dex`) and ARM64 native libraries including `libshv.so` (174,780 bytes) and `libgtav.so` (70,896,712 bytes). The extracted `libshv.so` SHA-256 is `c027739aafde271720a958b7f653037383660d3b79d7d35ca0820766ea21c8ca`.
+
+The five expected SHV bridge method names (`shvQueue`, `shvReply`, `shvEngineReady`, `shvOnlineLocked`, `shvTickCount`) are present in DEX strings, and corresponding JNI exports are present in `libshv.so`. This is consistent with the earlier static audit. The APK has no `META-INF/` signature entries in its ZIP listing; this observation alone is not a complete signature verification. The local environment still has no apktool, smali/baksmali, apksigner, or zipalign executable, so no safe DEX edit, APK rebuild, or signing was performed. The APK remains unchanged.
