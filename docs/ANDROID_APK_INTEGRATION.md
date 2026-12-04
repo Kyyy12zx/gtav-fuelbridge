@@ -73,3 +73,15 @@ A direct disassembly of the exported JNI wrappers confirms the bridge mechanics.
 The APK's `libshv.so` imports the socket APIs `socket`, `setsockopt`, `bind`, `listen`, `accept`, `recvfrom`, and `sendto`. Its strings include `ipc: listening on 127.0.0.1:%d`, plus a listen-failure diagnostic. This is strong static evidence that SHV has a loopback-only IPC listener in addition to its JNI queue/reply surface. The actual runtime port, transport used by each JNI method, message framing, and relationship between this listener and the trainer dispatcher are not yet established. No socket connection or command was attempted.
 
 This provides a more concrete next target: trace the listener's bind/receive/send call sites and determine whether the Java JNI queue forwards to that same IPC channel, without guessing a port or sending test commands to the running game.
+
+## Loopback IPC details confirmed by AArch64 call-site analysis
+
+The socket setup in `JNI_OnLoad` is now traceable, not merely inferred from imported symbols:
+
+- `socket(2, 1, 0)` creates an IPv4 TCP stream socket.
+- The `sockaddr_in` bytes encode `127.0.0.1:27015` (port 27015 / 0x6987), followed by `listen(fd, 4)`.
+- The accept loop receives data into a 4096-byte buffer, searches for newline delimiters, and handles one line at a time.
+- A response is sent on the accepted connection with a newline terminator.
+- Before dispatch, the server checks the state-gated allowlist; the earlier six-token list is therefore a server-side gate, not evidence of a vehicle-query API.
+
+The JNI `shvQueue(String)` wrapper independently resolves and calls `shv_engine_push`; `shvReply()` independently resolves and calls `shv_engine_reply_copy`. Static evidence does not yet prove that this JNI queue is the same path as the TCP listener, nor whether a command pushed through JNI is processed by the same dispatcher. The port and framing are documented for analysis only; no client connection or command has been attempted against the game.
