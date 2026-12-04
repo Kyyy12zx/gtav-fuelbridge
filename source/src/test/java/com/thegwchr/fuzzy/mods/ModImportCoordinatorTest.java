@@ -84,6 +84,18 @@ public class ModImportCoordinatorTest {
         }
     }
 
+    @Test public void rejectsUnsupportedLooseFileExtension() throws Exception {
+        File cache = temporary.newFolder("unknown-cache");
+        try {
+            ModImportCoordinator.importLooseFile(new ByteArrayInputStream(new byte[] {1}),
+                    "notes.txt", cache, temporary.newFolder("unknown-destination"));
+            fail("Expected unsupported file type");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("Unsupported"));
+        }
+        assertEquals(0, cache.list().length);
+    }
+
     private byte[] read(File file) throws Exception {
         java.io.FileInputStream input = new java.io.FileInputStream(file);
         try {
