@@ -1,10 +1,11 @@
 package com.thegwchr.fuzzy.mods;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 
 import org.luaj.vm2.Globals;
 import org.luaj.vm2.LuaValue;
@@ -55,8 +56,19 @@ public final class LuaModRuntime {
             throw new IOException("Script size is invalid");
         }
 
-        byte[] bytes = Files.readAllBytes(script.toPath());
-        if (bytes.length > MAX_SCRIPT_BYTES) throw new IOException("Script is too large");
+        byte[] bytes;
+        try (FileInputStream input = new FileInputStream(script);
+             ByteArrayOutputStream output = new ByteArrayOutputStream((int) length)) {
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                if (output.size() + count > MAX_SCRIPT_BYTES) {
+                    throw new IOException("Script is too large");
+                }
+                output.write(buffer, 0, count);
+            }
+            bytes = output.toByteArray();
+        }
         String source = new String(bytes, StandardCharsets.UTF_8);
 
         Globals globals = createRestrictedGlobals(mod.id);
