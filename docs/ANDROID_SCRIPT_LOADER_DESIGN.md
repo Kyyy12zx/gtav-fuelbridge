@@ -77,3 +77,14 @@ Until those blockers are resolved, the runtime is a compile-validated core compo
 `ModManager.java` now coordinates catalog discovery, enabled-package loading, duplicate-ID rejection, isolated load errors, and lifecycle callback dispatch. `LuaModRuntimeTest.java` covers enabled/disabled packages, restricted globals, logging, and callback invocation. The test workflow runs Gradle `build`, which includes unit tests.
 
 Important: `tick()` and `draw()` are host entry points only. They are not connected to GTA or Android render/game threads. Do not call them from arbitrary threads. The LuaJ runtime currently has a script-size cap but no instruction/time budget; untrusted scripts must not be enabled in a public mod ecosystem until execution quotas and stronger isolation are implemented.
+
+
+## Front-end placement requested
+
+The in-game front-end should add a dedicated `MODS` tab immediately to the right of `SANDBOX`, matching the existing top navigation style:
+
+`ONLINE | STORY | SANDBOX | MODS`
+
+The Mods page should list detected packages with name, version, enabled/disabled state, and validation error where applicable. Selecting a package should show its details and an enable/disable control. The page must not replace or overlay the existing HUD, and Story mode's existing "mods disabled" protection must remain respected until a supported mod-enabled mode is explicitly available.
+
+`ModMenuModel.java` provides the catalog refresh and enable/disable data operations for that future page. It does not draw the tab or alter the GTA front-end. The APK repository does not contain the original front-end activity/layout source, so the visual tab cannot yet be installed into the game.
