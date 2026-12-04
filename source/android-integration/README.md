@@ -12,26 +12,23 @@ The host module must depend on the repository's pure-Java core. Keep this Androi
 
 ## 2. Open the system document picker
 
-Example for an AndroidX Activity or Fragment:
+Use a broad MIME filter because Android providers do not consistently register RAR/OIV/ASI MIME types:
 
 ```java
-private final ExecutorService importExecutor = Executors.newSingleThreadExecutor();
-
-private final ActivityResultLauncher<String[]> zipPicker =
+private final ActivityResultLauncher<String[]> modPicker =
     registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
-        if (uri == null) return; // user cancelled
+        if (uri == null) return;
 
         importExecutor.execute(() -> {
             try {
-                SafModImport.importZip(
+                SafModImport.SelectedModInfo info = SafModImport.inspectSelected(
                     requireContext().getContentResolver(),
                     uri,
-                    requireContext().getCacheDir(),
-                    new File(requireContext().getFilesDir(), "mods/imported"),
-                    "my-mod",
-                    "My Mod"
+                    requireContext().getCacheDir()
                 );
-                // Post a success message and refresh the mod list on the UI thread.
+                // Show info.displayName and info.format.
+                // Show info.zip.message for ZIP, or OIV summary fields for OIV.
+                // RAR is identified only; do not report it as installed.
             } catch (IOException error) {
                 // Post a readable error on the UI thread.
             }
@@ -39,29 +36,32 @@ private final ActivityResultLauncher<String[]> zipPicker =
     });
 
 // From a button click:
-zipPicker.launch(new String[] { "application/zip", "application/octet-stream" });
+modPicker.launch(new String[] { "*/*" });
 ```
 
 Required imports for the example:
 
 ```java
-import android.net.Uri;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import java.io.File;
 import java.io.IOException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 ```
 
-Do not run extraction on the Android main/UI thread. Refresh the visible list using `ModInstaller.list(new File(getFilesDir(), "mods/imported"))` after a successful import. Enable/disable and uninstall actions are provided by `ModInstaller.setEnabled(...)` and `ModInstaller.uninstall(...)`.
+Run inspection/import work on a background executor, not the Android main/UI thread. The selected file is staged in app-private cache, limited to 128 MiB, and removed after inspection.
+
+For the currently supported ZIP-only private-folder import, call `SafModImport.importZip(...)` after the user confirms the package. Refresh the visible list using `ModInstaller.list(new File(getFilesDir(), "mods/imported"))`. Enable/disable and uninstall actions are provided by `ModInstaller.setEnabled(...)` and `ModInstaller.uninstall(...)`.
 
 ## 3. Current limitations
 
 - The current repository's `source` module is a Java library, not an Android application.
 - There is no Android manifest, Activity, menu source, or Android Gradle Plugin module here to connect the picker to the installed GTA APK.
 - The example uses app-private storage. It does not write into GTA's protected native-library directory.
-- ZIP extraction/import is not ASI/native execution. A copied `.asi` or `.so` is inert until a compatible ARM64 loader and verified game-thread integration exist.
-- RAR/OIV, automatic game destination mapping, and direct ASI/native loading are not implemented.
+- ZIP inspection and private-folder extraction exist; neither installs DLC into the game.
+- RAR4/RAR5 are signature-detected only; decompression/extraction is not implemented.
+- OIV manifests can be inspected read-only; their install operations are not applied.
+- ASI and `.so` files can be identified/copied as inert data. No plugin is loaded or executed.
+- Automatic game destination mapping, RPF editing, DLC list updates, and direct ASI/native loading are not implemented.
 
-The helper delegates file-size checks, staging, archive path validation, and extraction to `ModImportCoordinator` and `ModInstaller`. Do not describe a mod as running merely because it appears in the imported list.
+Windows PC ASI plugins and ScriptHookVDotNet assemblies are not Android ARM64 plugins. Do not describe a mod as running merely because it appears in the imported list.
