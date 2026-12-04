@@ -14,7 +14,6 @@ import org.luaj.vm2.compiler.LuaC;
 import org.luaj.vm2.lib.BaseLib;
 import org.luaj.vm2.lib.MathLib;
 import org.luaj.vm2.lib.StringLib;
-import org.luaj.vm2.lib.TableLib;
 import org.luaj.vm2.lib.VarArgFunction;
 import org.luaj.vm2.LoadState;
 
@@ -83,11 +82,8 @@ public final class LuaModRuntime {
     private Globals createRestrictedGlobals(final String modId) {
         final Globals globals = new Globals();
         globals.load(new BaseLib());
-        // BaseLib creates a placeholder package table without package.loaded.
-        // TableLib treats any non-nil package as fully initialized and indexes
-        // package.loaded, so remove the unsupported package namespace first.
-        globals.set("package", LuaValue.NIL);
-        globals.load(new TableLib());
+        // Omit TableLib: LuaJ's TableLib expects package.loaded, while this
+        // restricted runtime intentionally does not expose the package system.
         globals.load(new StringLib());
         globals.load(new MathLib());
         LoadState.install(globals);
