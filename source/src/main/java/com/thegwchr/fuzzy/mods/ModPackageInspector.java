@@ -111,7 +111,7 @@ public final class ModPackageInspector {
     }
 
     private static String safePath(String value) throws IOException {
-        if (value == null || value.length() == 0 || value.indexOf('\\\\') >= 0
+        if (value == null || value.length() == 0 || value.indexOf('\\') >= 0
                 || value.startsWith("/") || value.indexOf(':') >= 0) {
             throw new IOException("Unsafe archive entry path");
         }
