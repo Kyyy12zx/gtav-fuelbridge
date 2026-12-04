@@ -105,3 +105,5 @@ Java_com_thegwchr_fuzzy_fuel_FuelBridge_nativeLoadData(JNIEnv* env, jclass, jstr
     { std::lock_guard<std::mutex> guard(mutex_); tanks.swap(loaded); }
     return count;
 }
+
+// Build workflow retrigger after SDK package fix.
