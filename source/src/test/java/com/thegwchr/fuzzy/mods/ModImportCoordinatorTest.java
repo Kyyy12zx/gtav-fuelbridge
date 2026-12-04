@@ -77,7 +77,7 @@ public class ModImportCoordinatorTest {
     @Test public void rejectsControlCharacterInLooseFilename() throws Exception {
         try {
             ModImportCoordinator.importLooseFile(new ByteArrayInputStream(new byte[] {1}),
-                    "bad\\nname.asi", temporary.getRoot(), temporary.newFolder("loose-control"));
+                    "bad\nname.asi", temporary.getRoot(), temporary.newFolder("loose-control"));
             fail("Expected invalid filename");
         } catch (java.io.IOException expected) {
             assertTrue(expected.getMessage().contains("name"));
