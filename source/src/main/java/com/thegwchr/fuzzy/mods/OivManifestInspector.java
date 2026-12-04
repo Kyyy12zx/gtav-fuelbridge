@@ -6,6 +6,8 @@ import java.io.File;
 import java.io.IOException;
 import java.util.Enumeration;
 import java.util.Locale;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import javax.xml.XMLConstants;
@@ -14,9 +16,11 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
-/** Read-only, bounded inspection of an OIV assembly.xml manifest. */
+/** Read-only, bounded inspection of an OIV assembly.xml manifest and payload. */
 public final class OivManifestInspector {
     public static final int MAX_MANIFEST_BYTES = 1024 * 1024;
+    public static final int MAX_ENTRIES = 4096;
+    public static final long MAX_DECLARED_PAYLOAD_BYTES = 128L * 1024L * 1024L;
 
     public static final class Summary {
         public final String manifestPath;
@@ -26,8 +30,11 @@ public final class OivManifestInspector {
         public final int deleteOperations;
         public final int otherElements;
         public final boolean hasArchiveOperations;
+        public final int payloadFiles;
+        public final long declaredPayloadBytes;
 
-        private Summary(String path, String name, int add, int replace, int delete, int other) {
+        private Summary(String path, String name, int add, int replace, int delete,
+                int other, int payloadFiles, long declaredPayloadBytes) {
             manifestPath = path;
             packageName = name;
             addOperations = add;
@@ -35,6 +42,8 @@ public final class OivManifestInspector {
             deleteOperations = delete;
             otherElements = other;
             hasArchiveOperations = add + replace + delete > 0;
+            this.payloadFiles = payloadFiles;
+            this.declaredPayloadBytes = declaredPayloadBytes;
         }
     }
 
@@ -47,16 +56,32 @@ public final class OivManifestInspector {
         try (ZipFile zip = new ZipFile(oiv)) {
             ZipEntry manifest = null;
             String manifestPath = null;
+            int entriesSeen = 0;
+            int payloadFiles = 0;
+            long declaredPayloadBytes = 0;
+            Set<String> paths = new HashSet<String>();
             Enumeration<? extends ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {
                 ZipEntry entry = entries.nextElement();
-                if (entry.isDirectory()) continue;
-                if ("assembly.xml".equals(entry.getName().toLowerCase(Locale.ROOT))
-                        || entry.getName().toLowerCase(Locale.ROOT).endsWith("/assembly.xml")) {
-                    if (manifest != null) throw new IOException("OIV contains multiple assembly.xml manifests");
-                    manifest = entry;
-                    manifestPath = entry.getName();
+                if (++entriesSeen > MAX_ENTRIES) throw new IOException("OIV has too many entries");
+                String entryPath = validatePath(entry.getName());
+                if (!paths.add(entryPath.toLowerCase(Locale.ROOT))) {
+                    throw new IOException("OIV contains duplicate paths");
                 }
+                String lower = entry.getName().toLowerCase(Locale.ROOT);
+                boolean isManifest = "assembly.xml".equals(lower) || lower.endsWith("/assembly.xml");
+                if (!entry.isDirectory() && !isManifest) {
+                    payloadFiles++;
+                    long size = entry.getSize();
+                    if (size > 0) declaredPayloadBytes += size;
+                    if (declaredPayloadBytes > MAX_DECLARED_PAYLOAD_BYTES) {
+                        throw new IOException("OIV payload is too large");
+                    }
+                }
+                if (entry.isDirectory() || !isManifest) continue;
+                if (manifest != null) throw new IOException("OIV contains multiple assembly.xml manifests");
+                manifest = entry;
+                manifestPath = entry.getName();
             }
             if (manifest == null) throw new IOException("OIV assembly.xml is missing");
             if (manifest.getSize() > MAX_MANIFEST_BYTES) throw new IOException("OIV manifest is too large");
@@ -71,11 +96,12 @@ public final class OivManifestInspector {
                 }
                 xml = output.toByteArray();
             }
-            return parse(xml, manifestPath);
+            return parse(xml, manifestPath, payloadFiles, declaredPayloadBytes);
         }
     }
 
-    private static Summary parse(byte[] xml, String path) throws IOException {
+    private static Summary parse(byte[] xml, String path, int payloadFiles,
+            long declaredPayloadBytes) throws IOException {
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
@@ -93,11 +119,25 @@ public final class OivManifestInspector {
             int replace = count(root, "replace");
             int delete = count(root, "delete");
             int other = count(root, "archive") + count(root, "package");
-            return new Summary(path, name, add, replace, delete, other);
+            return new Summary(path, name, add, replace, delete, other, payloadFiles, declaredPayloadBytes);
         } catch (Exception failure) {
             if (failure instanceof IOException) throw (IOException) failure;
             throw new IOException("OIV manifest is invalid or uses unsupported XML features", failure);
         }
+    }
+
+    private static String validatePath(String path) throws IOException {
+        if (path == null || path.length() == 0 || path.startsWith("/")
+                || path.indexOf('\\') >= 0 || path.indexOf(':') >= 0) {
+            throw new IOException("OIV contains an unsafe path");
+        }
+        String[] parts = path.split("/", -1);
+        for (String part : parts) {
+            if (part.length() == 0 || ".".equals(part) || "..".equals(part)) {
+                throw new IOException("OIV contains an unsafe path");
+            }
+        }
+        return path;
     }
 
     private static int count(Element root, String tag) {
