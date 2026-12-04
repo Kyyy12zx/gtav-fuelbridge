@@ -1,0 +1,137 @@
+package com.thegwchr.fuzzy.mods;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.Enumeration;
+import java.util.Locale;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+
+/**
+ * Read-only classifier for GTA V Android mod ZIP files.
+ *
+ * This class does not extract files, edit RPF archives, change game data, or
+ * imply that a detected package can be mounted by the game.
+ */
+public final class ModPackageInspector {
+    public enum Type {
+        ADD_ON_DLC,
+        LOOSE_ASSETS,
+        UNSUPPORTED_ASSETS,
+        UNKNOWN
+    }
+
+    public static final int MAX_ENTRIES = 4096;
+    public static final long MAX_DECLARED_UNCOMPRESSED_BYTES = 512L * 1024L * 1024L;
+
+    public static final class Inspection {
+        public final Type type;
+        public final int entries;
+        public final int supportedAssets;
+        public final int unsupportedAssets;
+        public final boolean hasDlcRpf;
+        public final boolean hasPcX64Paths;
+        public final String message;
+
+        private Inspection(Type type, int entries, int supportedAssets,
+                int unsupportedAssets, boolean hasDlcRpf, boolean hasPcX64Paths,
+                String message) {
+            this.type = type;
+            this.entries = entries;
+            this.supportedAssets = supportedAssets;
+            this.unsupportedAssets = unsupportedAssets;
+            this.hasDlcRpf = hasDlcRpf;
+            this.hasPcX64Paths = hasPcX64Paths;
+            this.message = message;
+        }
+    }
+
+    private ModPackageInspector() {}
+
+    /** Inspects ZIP directory metadata only; archive contents are never extracted. */
+    public static Inspection inspect(File archive) throws IOException {
+        if (archive == null || !archive.isFile() || !archive.canRead()) {
+            throw new IOException("Archive is not readable");
+        }
+        if (!archive.getName().toLowerCase(Locale.ROOT).endsWith(".zip")) {
+            throw new IOException("Only ZIP archives can be inspected");
+        }
+
+        int count = 0;
+        int supported = 0;
+        int unsupported = 0;
+        long declaredBytes = 0;
+        boolean dlc = false;
+        boolean x64 = false;
+
+        try (ZipFile zip = new ZipFile(archive)) {
+            Enumeration<? extends ZipEntry> entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                if (++count > MAX_ENTRIES) throw new IOException("Archive has too many entries");
+                if (entry.isDirectory()) continue;
+
+                String path = safePath(entry.getName());
+                long size = entry.getSize();
+                if (size > 0) {
+                    declaredBytes += size;
+                    if (declaredBytes > MAX_DECLARED_UNCOMPRESSED_BYTES) {
+                        throw new IOException("Archive declares too much uncompressed data");
+                    }
+                }
+
+                String lower = path.toLowerCase(Locale.ROOT);
+                String[] parts = lower.split("/");
+                String file = parts[parts.length - 1];
+                if ("dlc.rpf".equals(file)) dlc = true;
+                if (lower.startsWith("x64/") || lower.contains("/x64/")) x64 = true;
+
+                String extension = extension(file);
+                if (isSupportedAsset(extension)) supported++;
+                else if (".ydr".equals(extension)) unsupported++;
+            }
+        }
+
+        Type type;
+        String message;
+        if (dlc) {
+            type = Type.ADD_ON_DLC;
+            message = "Add-on DLC archive detected; installation and game compatibility are not verified.";
+        } else if (supported > 0) {
+            type = Type.LOOSE_ASSETS;
+            message = "Supported loose asset files detected; a compatible DLC pack has not been built.";
+        } else if (unsupported > 0) {
+            type = Type.UNSUPPORTED_ASSETS;
+            message = "Only unsupported .ydr assets were recognized; no import was performed.";
+        } else {
+            type = Type.UNKNOWN;
+            message = "No supported GTA V mod structure was recognized.";
+        }
+        return new Inspection(type, count, supported, unsupported, dlc, x64, message);
+    }
+
+    private static String safePath(String value) throws IOException {
+        if (value == null || value.length() == 0 || value.indexOf('\\\\') >= 0
+                || value.startsWith("/") || value.indexOf(':') >= 0) {
+            throw new IOException("Unsafe archive entry path");
+        }
+        String[] parts = value.split("/", -1);
+        for (String part : parts) {
+            if (part.length() == 0 || ".".equals(part) || "..".equals(part)) {
+                throw new IOException("Unsafe archive entry path");
+            }
+        }
+        return value;
+    }
+
+    private static String extension(String file) {
+        int dot = file.lastIndexOf('.');
+        return dot < 0 ? "" : file.substring(dot);
+    }
+
+    private static boolean isSupportedAsset(String extension) {
+        return ".yft".equals(extension) || ".ytd".equals(extension)
+                || ".ydd".equals(extension) || ".ymt".equals(extension)
+                || ".meta".equals(extension);
+    }
+}
