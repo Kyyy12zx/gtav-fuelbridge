@@ -77,6 +77,27 @@ public final class ModCatalog {
         return Collections.unmodifiableList(result);
     }
 
+    /** Enables or disables a previously discovered, valid package using a marker file. */
+    public static void setEnabled(ModInfo mod, boolean enabled) throws IOException {
+        if (mod == null || !mod.isValid()) throw new IllegalArgumentException("Invalid mod package");
+        File directory = mod.directory.getCanonicalFile();
+        File manifest = new File(directory, "mod.properties").getCanonicalFile();
+        File script = new File(directory, mod.entry).getCanonicalFile();
+        if (!directory.isDirectory() || !isInside(directory, manifest) || !manifest.isFile()
+                || !isInside(directory, script) || !script.isFile()) {
+            throw new IOException("Mod package changed since it was scanned");
+        }
+
+        File marker = new File(directory, ".enabled").getCanonicalFile();
+        if (!isInside(directory, marker)) throw new IOException("Enable marker escapes package");
+        if (enabled) {
+            if (marker.exists() && !marker.isFile()) throw new IOException("Enable marker is not a file");
+            if (!marker.exists() && !marker.createNewFile()) throw new IOException("Cannot enable mod");
+        } else if (marker.exists() && !marker.delete()) {
+            throw new IOException("Cannot disable mod");
+        }
+    }
+
     private static ModInfo readPackage(File root, File directory) {
         String fallbackId = directory.getName();
         try {
