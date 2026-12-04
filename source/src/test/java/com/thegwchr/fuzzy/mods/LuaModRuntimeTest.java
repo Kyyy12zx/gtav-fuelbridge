@@ -20,6 +20,8 @@ public class LuaModRuntimeTest {
         write(new File(modDir, ".enabled"), "");
         write(new File(modDir, "main.lua"),
                 "assert(io == nil and os == nil and require == nil and luajava == nil)\n"
+                + "assert(package == nil and debug == nil and dofile == nil and loadfile == nil)\n"
+                + "assert(load == nil and loadstring == nil and collectgarbage == nil)\n"
                 + "function onInit() print('init:' .. MOD_ID) end\n"
                 + "function onTick() print('tick') end\n"
                 + "function onDraw() print('draw') end\n");
