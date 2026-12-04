@@ -32,3 +32,18 @@ The current repository tree contains the standalone fuel library sources and a C
 The current workflow compiles Java sources for validation, syntax-checks C++, builds `libfuelbridge.so`, and uploads that shared library. It does not package an APK, merge DEX, add a `System.loadLibrary` call, modify the activity lifecycle, or sign an APK. A successful workflow run proves only that the standalone ARM64 library builds.
 
 Consequently, the remaining integration cannot be completed safely from this repository alone. It requires the original Android app project (preferred), or a reproducible APK modification pipeline with DEX editing/building and signing, plus a verified main-thread/game-tick path that can expose current vehicle identity, speed, and engine state. The hidden SHV native-dispatch routines found above are internal trainer paths, not an established Java telemetry API. No command grammar or native call has been guessed, and no APK was modified.
+
+
+## APK-only route when the developer does not publish source
+
+The absence of the developer's Android source does not make all modification impossible. The remaining route is reverse-engineering and rebuilding the supplied APK, while preserving its package identity and native ABI:
+
+1. Keep the original APK private and verify its SHA-256 before analysis.
+2. Use a pinned APK inspection/decompilation toolchain (Android build-tools, apktool, and smali/baksmali) in an isolated CI job.
+3. Identify the actual activity lifecycle and a safe game-thread/tick callback from DEX/native evidence before adding any polling or game-native calls.
+4. Add the fuel library and Java bridge only after the telemetry interface is proven. Avoid guessing SHV command syntax or calling native functions from an arbitrary thread.
+5. Rebuild, align, sign with a new test key, then verify APK structure, ARM64 library placement, DEX references, and signature. The modified APK will not retain the developer's original signing identity, so it may not install as an update over the original; a separate install or uninstall/reinstall may be required.
+
+The public repository must not be used to store the user's original APK or private download credentials. A future CI workflow needs a private, authorized way to supply the APK (for example, a private artifact store or a temporary authenticated download), and must never print credentials into logs.
+
+This is a feasible investigation path, not a completed integration. The current environment has not yet established a verified game-tick hook or vehicle speed/engine-state feed. Until those are proven, a rebuilt APK would not honestly qualify as a working fuel-system port. No APK was modified by this documentation update.
