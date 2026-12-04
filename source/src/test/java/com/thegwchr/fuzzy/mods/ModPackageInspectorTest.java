@@ -22,6 +22,23 @@ public class ModPackageInspectorTest {
         assertFalse(result.message.toLowerCase().contains("installed"));
     }
 
+    @Test public void exposesDlcPathAndPackName() throws Exception {
+        File archive = zip("named-addon.zip", "dlcpacks/sultan/dlc.rpf");
+        ModPackageInspector.Inspection result = ModPackageInspector.inspect(archive);
+        assertEquals(1, result.dlcRpfCount);
+        assertEquals("dlcpacks/sultan/dlc.rpf", result.dlcRpfPath);
+        assertEquals("sultan", result.suggestedPackName);
+    }
+
+    @Test public void rejectsAmbiguousMultipleDlcArchives() throws Exception {
+        File archive = zip("ambiguous.zip", "one/dlc.rpf", "two/dlc.rpf");
+        ModPackageInspector.Inspection result = ModPackageInspector.inspect(archive);
+        assertEquals(ModPackageInspector.Type.UNKNOWN, result.type);
+        assertEquals(2, result.dlcRpfCount);
+        assertFalse(result.hasDlcRpf);
+        assertNull(result.suggestedPackName);
+    }
+
     @Test public void detectsLooseAssetsAndPcPaths() throws Exception {
         File archive = zip("vehicle.zip", "x64/vehicles/example.yft",
                 "x64/vehicles/example.ytd", "data/vehicles.meta");
