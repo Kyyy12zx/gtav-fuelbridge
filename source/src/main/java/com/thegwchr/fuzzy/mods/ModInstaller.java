@@ -31,11 +31,13 @@ public final class ModInstaller {
         public final String name;
         public final File directory;
         public final int files;
-        private InstalledMod(String id, String name, File directory, int files) {
+        public final boolean enabled;
+        private InstalledMod(String id, String name, File directory, int files, boolean enabled) {
             this.id = id;
             this.name = name;
             this.directory = directory;
             this.files = files;
+            this.enabled = enabled;
         }
     }
 
@@ -70,7 +72,6 @@ public final class ModInstaller {
         int fileCount = 0;
         int entryCount = 0;
         long totalBytes = 0;
-        boolean committed = false;
         try (ZipInputStream input = new ZipInputStream(
                 new BufferedInputStream(new FileInputStream(archive)))) {
             ZipEntry entry;
@@ -121,13 +122,15 @@ public final class ModInstaller {
         File metadataFile = new File(staging, "install.properties");
         try (FileOutputStream output = new FileOutputStream(metadataFile)) {
             metadata.store(output, "Imported mod metadata");
+        } catch (IOException failure) {
+            deleteTree(staging);
+            throw failure;
         }
         if (!staging.renameTo(target)) {
             deleteTree(staging);
             throw new IOException("Cannot finalize mod installation");
         }
-        committed = true;
-        return new InstalledMod(id, name.trim(), target, fileCount);
+        return new InstalledMod(id, name.trim(), target, fileCount, false);
     }
 
     /** Lists imported packages and their enabled state. */
@@ -153,7 +156,8 @@ public final class ModInstaller {
             try { files = Integer.parseInt(metadata.getProperty("files", "0")); }
             catch (NumberFormatException ignored) { files = 0; }
             if (child.getName().equals(id) && isValidId(id)) {
-                result.add(new InstalledMod(id, name, canonical, files));
+                result.add(new InstalledMod(id, name, canonical, files,
+                        new File(canonical, ".enabled").isFile()));
             }
         }
         Collections.sort(result, (a, b) -> a.name.compareToIgnoreCase(b.name));
