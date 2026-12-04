@@ -57,8 +57,7 @@ public final class ModImportCoordinator {
     public static File importLooseFile(InputStream selected, String displayName,
             File appPrivateCache, File destinationDirectory) throws IOException {
         if (selected == null) throw new IOException("Selected document stream is unavailable");
-        if (displayName == null || displayName.trim().length() == 0
-                || displayName.indexOf('/') >= 0 || displayName.indexOf('\\') >= 0) {
+        if (!isSafeDisplayName(displayName)) {
             closeQuietly(selected);
             throw new IOException("Invalid document name");
         }
@@ -76,6 +75,18 @@ public final class ModImportCoordinator {
         } finally {
             if (staged.exists()) staged.delete();
         }
+    }
+
+    private static boolean isSafeDisplayName(String name) {
+        if (name == null || name.length() == 0 || name.length() > 128
+                || !name.equals(name.trim()) || name.equals(".") || name.equals("..")
+                || name.indexOf('/') >= 0 || name.indexOf('\\\\') >= 0) {
+            return false;
+        }
+        for (int i = 0; i < name.length(); i++) {
+            if (Character.isISOControl(name.charAt(i))) return false;
+        }
+        return true;
     }
 
     private static File copyToCache(InputStream selected, File cache, String prefix,
