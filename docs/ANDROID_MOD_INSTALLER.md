@@ -4,7 +4,7 @@ This module is the first implementation slice for bringing a mod-import workflow
 
 ## Current behavior
 
-- Imports user-selected **ZIP** archives into a caller-provided app-private mods directory.
+- Imports user-selected **ZIP** archives into a caller-provided app-private mods directory.\n- Imports one loose file (including `.asi` or `.so`) into a chosen app-private folder as inert data, with a 64 MiB limit and collision-safe finalization.
 - Extracts into a temporary staging directory and renames only after successful extraction.
 - Rejects absolute paths, traversal segments, backslashes, drive-style paths, duplicate entries, and duplicate mod IDs.
 - Limits extraction to 2,048 entries, 64 MiB per file, and 128 MiB total uncompressed data.
