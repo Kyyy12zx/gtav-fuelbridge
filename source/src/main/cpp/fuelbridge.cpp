@@ -54,6 +54,13 @@ Java_com_thegwchr_fuzzy_fuel_FuelBridge_nativeSetTank(JNIEnv*, jclass, jlong id,
     tanks[id] = Tank{std::clamp(litres, 0.0, capacity), capacity};
 }
 
+extern "C" JNIEXPORT void JNICALL
+Java_com_thegwchr_fuzzy_fuel_FuelBridge_nativeEnsureTank(JNIEnv*, jclass, jlong id, jdouble capacity) {
+    if (id <= 0 || !std::isfinite(capacity) || capacity <= 0) return;
+    std::lock_guard<std::mutex> guard(mutex_);
+    tanks.try_emplace(id, Tank{capacity, capacity});
+}
+
 extern "C" JNIEXPORT jdouble JNICALL
 Java_com_thegwchr_fuzzy_fuel_FuelBridge_nativeGetFuel(JNIEnv*, jclass, jlong id) {
     if (id <= 0) return -1.0;
@@ -105,5 +112,3 @@ Java_com_thegwchr_fuzzy_fuel_FuelBridge_nativeLoadData(JNIEnv* env, jclass, jstr
     { std::lock_guard<std::mutex> guard(mutex_); tanks.swap(loaded); }
     return count;
 }
-
-// Build workflow retrigger after SDK package fix.
