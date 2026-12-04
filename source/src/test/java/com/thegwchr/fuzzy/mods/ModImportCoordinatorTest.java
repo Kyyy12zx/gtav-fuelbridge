@@ -56,6 +56,34 @@ public class ModImportCoordinatorTest {
         }
     }
 
+    @Test public void rejectsSpecialLooseFilenameAndClosesStream() throws Exception {
+        final boolean[] closed = {false};
+        ByteArrayInputStream stream = new ByteArrayInputStream(new byte[] {1}) {
+            @Override public void close() throws java.io.IOException {
+                closed[0] = true;
+                super.close();
+            }
+        };
+        try {
+            ModImportCoordinator.importLooseFile(stream, "..",
+                    temporary.getRoot(), temporary.newFolder("loose"));
+            fail("Expected invalid filename");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("name"));
+        }
+        assertTrue("Rejected stream must be closed", closed[0]);
+    }
+
+    @Test public void rejectsControlCharacterInLooseFilename() throws Exception {
+        try {
+            ModImportCoordinator.importLooseFile(new ByteArrayInputStream(new byte[] {1}),
+                    "bad\\nname.asi", temporary.getRoot(), temporary.newFolder("loose-control"));
+            fail("Expected invalid filename");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("name"));
+        }
+    }
+
     private byte[] read(File file) throws Exception {
         java.io.FileInputStream input = new java.io.FileInputStream(file);
         try {
