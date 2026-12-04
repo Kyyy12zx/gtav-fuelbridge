@@ -47,3 +47,9 @@ Vehicle tank registration now uses `nativeEnsureTank`, which creates a tank only
 3. Add guarded telemetry calls before enabling fuel consumption.
 4. Integrate the fuel HUD only after telemetry works; avoid duplicate gauges.
 5. Package and sign a separate APK copy, then test it without overwriting the original.
+
+## Additional native queue restriction finding
+
+A follow-up AArch64 disassembly traced the literals `status`, `ping`, `pos`, `state`, `player`, and `online` to a native string-comparison branch gated by an internal state flag. The branch returns an allow/deny result after comparing the supplied text against this small set. This is consistent with an online-lock command allowlist, not proof that these are telemetry request commands or that they return vehicle data. In particular, `pos` and `player` must not be treated as vehicle speed/engine queries without observing their dispatcher handlers and reply serialization.
+
+This narrows the next reverse-engineering target to the queue dispatch path and its reply producer. No command has been sent to the game, and no APK modification or runtime test has been performed.
