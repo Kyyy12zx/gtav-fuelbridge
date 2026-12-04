@@ -14,8 +14,10 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
-      - name: Install Android SDK and NDK
+      - name: Install Android SDK and platform tools
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
       - name: Install pinned NDK and CMake
         run: |
           sdkmanager --install 'ndk;27.2.12479018' 'cmake;3.22.1'
