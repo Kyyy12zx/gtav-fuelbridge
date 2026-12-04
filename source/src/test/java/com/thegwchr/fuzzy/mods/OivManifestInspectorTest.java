@@ -39,6 +39,19 @@ public class OivManifestInspectorTest {
         } finally { oiv.delete(); }
     }
 
+    @Test public void acceptsSafeDirectoryEntries() throws Exception {
+        File file = Files.createTempFile("directory", ".oiv").toFile();
+        try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(file))) {
+            out.putNextEntry(new ZipEntry("content/"));
+            out.closeEntry();
+            out.putNextEntry(new ZipEntry("assembly.xml"));
+            out.write("<package/>".getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+        }
+        try { assertNotNull(OivManifestInspector.inspect(file)); }
+        finally { file.delete(); }
+    }
+
     @Test public void rejectsTraversalInOivPayloadPaths() throws Exception {
         File file = Files.createTempFile("unsafe", ".oiv").toFile();
         try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(file))) {
