@@ -70,3 +70,10 @@ Vehicle/player telemetry and game-native calls must not be exposed until their s
 `LuaModRuntime.java` now loads enabled `.lua` package entries using LuaJ 3.0.1 with a reduced global environment. It supports `onInit`, `onTick`, and `onDraw` callback lookup and routes `print()` to the host logger. It does not expose GTA natives or Android/Java APIs. This is not yet production-safe for untrusted scripts: Lua instruction quotas are not implemented, so a non-terminating script can consume CPU. Do not wire callbacks to the game until an execution budget and a verified game-thread/render hook exist.
 
 Until those blockers are resolved, the runtime is a compile-validated core component, not an installed APK feature.
+
+
+## Catalog-to-runtime integration
+
+`ModManager.java` now coordinates catalog discovery, enabled-package loading, duplicate-ID rejection, isolated load errors, and lifecycle callback dispatch. `LuaModRuntimeTest.java` covers enabled/disabled packages, restricted globals, logging, and callback invocation. The test workflow runs Gradle `build`, which includes unit tests.
+
+Important: `tick()` and `draw()` are host entry points only. They are not connected to GTA or Android render/game threads. Do not call them from arbitrary threads. The LuaJ runtime currently has a script-size cap but no instruction/time budget; untrusted scripts must not be enabled in a public mod ecosystem until execution quotas and stronger isolation are implemented.
