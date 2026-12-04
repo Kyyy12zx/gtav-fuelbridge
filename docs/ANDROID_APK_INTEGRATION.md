@@ -53,3 +53,9 @@ Vehicle tank registration now uses `nativeEnsureTank`, which creates a tank only
 A follow-up AArch64 disassembly traced the literals `status`, `ping`, `pos`, `state`, `player`, and `online` to a native string-comparison branch gated by an internal state flag. The branch returns an allow/deny result after comparing the supplied text against this small set. This is consistent with an online-lock command allowlist, not proof that these are telemetry request commands or that they return vehicle data. In particular, `pos` and `player` must not be treated as vehicle speed/engine queries without observing their dispatcher handlers and reply serialization.
 
 This narrows the next reverse-engineering target to the queue dispatch path and its reply producer. No command has been sent to the game, and no APK modification or runtime test has been performed.
+
+## Follow-up: native parser behavior
+
+Further AArch64 control-flow inspection shows that the allowlist check is used in two paths: a newline-delimited local IPC receive loop and a second internal command-processing path. The command parser splits input on spaces, tabs, and carriage returns before dispatching tokens. Its explicit `ping` branch constructs the literal reply `ok pong`. This confirms that at least one short command/reply exchange exists, but it does not establish a vehicle telemetry command.
+
+The `status` branch enters a separate multi-step status formatter, while the parser also has branches for other short command names. Their output fields and any relationship to vehicle natives remain unverified. Do not send guessed `pos`, `player`, or `state` commands from the fuel integration until their handlers and reply format are traced. No runtime command was sent to the game.
