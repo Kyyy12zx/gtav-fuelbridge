@@ -1,0 +1,68 @@
+# Android Script Loader Design
+
+## Goal
+
+Provide an Android-native mod loading system for the GTA V ARM64 APK so users can add and enable compatible HUD/gameplay scripts without rebuilding the APK for every script.
+
+## Compatibility boundary
+
+- Windows GTA V `.dll` plugins and ScriptHookVDotNet assemblies are not directly loadable by this Android APK.
+- Android uses ARM64 ELF shared libraries (`.so`), not Windows PE DLLs.
+- The first supported script format should be sandboxed Lua (`.lua`) interpreted inside the Android process.
+- Native `.so` plugins may be considered later, only with a stable ABI and explicit safety checks.
+
+## Proposed layout
+
+```
+Android/data/com.thegwchr.fuzzy/files/mods/
+  scripts/
+    example-hud/
+      mod.json
+      main.lua
+```
+
+Example manifest:
+
+```json
+{
+  "id": "example-hud",
+  "name": "Example HUD",
+  "version": "1.0.0",
+  "entry": "main.lua",
+  "api": 1
+}
+```
+
+## Runtime architecture
+
+1. Java/Kotlin mod manager scans the app-owned mods directory and lists valid manifests.
+2. Native ARM64 loader owns the Lua state and loads enabled scripts in a restricted sandbox.
+3. A narrow host API exposes only verified game functions to scripts.
+4. Script callbacks such as `onInit`, `onTick`, and `onDraw` are dispatched only from a verified safe game-thread/tick integration point.
+5. A fault in one script is caught and logged; it must not terminate the game or prevent other scripts from loading.
+
+## Initial API contract
+
+The initial API should be deliberately small:
+- logging and script metadata;
+- enable/disable and reload controls;
+- lifecycle callbacks;
+- HUD drawing primitives only after a verified rendering hook exists.
+
+Vehicle/player telemetry and game-native calls must not be exposed until their signatures, thread requirements, and return semantics are verified against this APK.
+
+## Staged implementation
+
+- Stage 1: define manifest format, directory discovery, validation, and mod-manager status UI.
+- Stage 2: integrate a pinned Lua runtime for Android ARM64 and sandbox file/system access.
+- Stage 3: prove a safe callback/tick path in the target APK.
+- Stage 4: expose verified HUD drawing APIs and ship a sample HUD script.
+- Stage 5: add verified gameplay APIs, then evaluate optional native plugin support.
+
+## Current blockers
+
+- The target APK's Java/native bridge has not yet yielded a proven safe script callback or game-thread dispatch point.
+- The existing SHV bridge does not yet provide verified player-vehicle speed and engine-running telemetry.
+- No APK rebuild/signing toolchain has yet been run against the user's APK.
+
+Until those blockers are resolved, this document is an architecture plan, not a claim that scripts can already be loaded.
