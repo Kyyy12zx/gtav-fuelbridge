@@ -189,11 +189,27 @@ public final class ModInstaller {
 
     private static File findInstalled(File modsRoot, String id) throws IOException {
         validateId(id);
+        if (modsRoot == null) throw new IOException("Mods directory is unavailable");
         File root = modsRoot.getCanonicalFile();
+        if (!root.isDirectory()) throw new IOException("Mods path is not a directory");
         File directory = new File(root, id).getCanonicalFile();
-        if (!isInside(root, directory) || !directory.isDirectory()
-                || !new File(directory, "install.properties").isFile()) {
+        if (!isInside(root, directory) || !directory.isDirectory()) {
             throw new IOException("Installed mod not found");
+        }
+
+        File metadataFile = new File(directory, "install.properties").getCanonicalFile();
+        if (!isInside(directory, metadataFile) || !metadataFile.isFile()
+                || metadataFile.length() <= 0 || metadataFile.length() > 16 * 1024) {
+            throw new IOException("Installed mod metadata is missing or invalid");
+        }
+        Properties metadata = new Properties();
+        try (InputStream input = new BufferedInputStream(new FileInputStream(metadataFile))) {
+            metadata.load(input);
+        }
+        if (!id.equals(metadata.getProperty("id"))
+                || metadata.getProperty("name") == null
+                || metadata.getProperty("name").trim().length() == 0) {
+            throw new IOException("Installed mod metadata does not match its directory");
         }
         return directory;
     }
