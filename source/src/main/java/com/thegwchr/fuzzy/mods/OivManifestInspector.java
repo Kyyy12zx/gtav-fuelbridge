@@ -138,7 +138,7 @@ public final class OivManifestInspector {
                 throw new IOException("OIV contains an unsafe path");
             }
         }
-        return path;
+        return normalizedPath;
     }
 
     private static int count(Element root, String tag) {
