@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(fuelbridge LANGUAGES CXX)
+add_library(fuelbridge SHARED fuelbridge.cpp)
+target_compile_features(fuelbridge PRIVATE cxx_std_17)
+target_compile_options(fuelbridge PRIVATE -Wall -Wextra -Werror)
+find_library(log-lib log)
+target_link_libraries(fuelbridge ${log-lib})
