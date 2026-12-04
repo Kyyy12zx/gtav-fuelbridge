@@ -25,8 +25,7 @@ jobs:
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
       - name: Validate Java and C++ source
         run: |
-          mkdir -p /tmp/fuelbridge-java-check
-          javac -d /tmp/fuelbridge-java-check $(find source/src/main/java -name '*.java' -print)
+          gradle -p source clean compileJava --no-daemon
           g++ -std=c++17 -Wall -Wextra -Werror -fsyntax-only \
             -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
             source/src/main/cpp/fuelbridge.cpp
