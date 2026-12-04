@@ -29,7 +29,11 @@ public final class FuelController {
      */
     public static double updateVehicle(long vehicleId, double speedKmh, double elapsedSeconds,
                                        boolean engineRunning) {
-        if (engineRunning && speedKmh < 1.0) {
+        if (!Double.isFinite(speedKmh) || !Double.isFinite(elapsedSeconds) || elapsedSeconds < 0) {
+            return -1.0;
+        }
+        if (!engineRunning) return FuelBridge.nativeGetFuel(vehicleId);
+        if (speedKmh < 1.0) {
             return FuelBridge.nativeUpdateIdle(vehicleId, elapsedSeconds, DEFAULT_IDLE_L_PER_HOUR);
         }
         return FuelBridge.nativeUpdate(vehicleId, speedKmh, elapsedSeconds,
