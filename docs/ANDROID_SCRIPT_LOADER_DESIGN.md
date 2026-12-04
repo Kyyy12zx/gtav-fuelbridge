@@ -36,8 +36,8 @@ Stage 1 catalog implementation: `ModCatalog.java` discovers packages, validates 
 ## Runtime architecture
 
 1. Java/Kotlin mod manager scans the app-owned mods directory and lists valid manifests.
-2. Native ARM64 loader owns the Lua state and loads enabled scripts in a restricted sandbox.
-3. A narrow host API exposes only verified game functions to scripts.
+2. Java-side LuaJ runtime creates an isolated Globals environment per enabled script, with only selected base/table/string/math libraries.
+3. A narrow host API will expose only verified game functions to scripts; the current runtime exposes metadata and logging only.
 4. Script callbacks such as `onInit`, `onTick`, and `onDraw` are dispatched only from a verified safe game-thread/tick integration point.
 5. A fault in one script is caught and logged; it must not terminate the game or prevent other scripts from loading.
 
@@ -54,7 +54,7 @@ Vehicle/player telemetry and game-native calls must not be exposed until their s
 ## Staged implementation
 
 - Stage 1: define manifest format, directory discovery, validation, and mod-manager status UI.
-- Stage 2: integrate a pinned Lua runtime for Android ARM64 and sandbox file/system access.
+- Stage 2: integrate pinned LuaJ 3.0.1 and remove file, OS, package, Java-reflection, and debug entry points from script globals. A Gradle compile workflow validates the Java core.
 - Stage 3: prove a safe callback/tick path in the target APK.
 - Stage 4: expose verified HUD drawing APIs and ship a sample HUD script.
 - Stage 5: add verified gameplay APIs, then evaluate optional native plugin support.
@@ -65,4 +65,8 @@ Vehicle/player telemetry and game-native calls must not be exposed until their s
 - The existing SHV bridge does not yet provide verified player-vehicle speed and engine-running telemetry.
 - No APK rebuild/signing toolchain has yet been run against the user's APK.
 
-Until those blockers are resolved, this document is an architecture plan, not a claim that scripts can already be loaded.
+## Runtime implementation status
+
+`LuaModRuntime.java` now loads enabled `.lua` package entries using LuaJ 3.0.1 with a reduced global environment. It supports `onInit`, `onTick`, and `onDraw` callback lookup and routes `print()` to the host logger. It does not expose GTA natives or Android/Java APIs. This is not yet production-safe for untrusted scripts: Lua instruction quotas are not implemented, so a non-terminating script can consume CPU. Do not wire callbacks to the game until an execution budget and a verified game-thread/render hook exist.
+
+Until those blockers are resolved, the runtime is a compile-validated core component, not an installed APK feature.
