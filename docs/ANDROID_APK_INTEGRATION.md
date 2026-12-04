@@ -63,3 +63,7 @@ The `status` branch enters a separate multi-step status formatter, while the par
 ## Correction after dispatcher cross-reference
 
 A further cross-reference check found that the six literals discussed above are referenced by the state-gated allowlist function at approximately `0x1e438`; this function only returns an allow/deny boolean. It does not construct a reply. The separate trainer command dispatcher has a generic `err unknown command:` fallback, but no verified cross-reference connects the allowlist token `ping` to a `pong` reply, or connects `status` to vehicle telemetry. Therefore the earlier interpretation that `ping` had a confirmed `ok pong` response is withdrawn. Treat all six tokens as unverified for telemetry until a direct handler-to-reply path is established. No game command was sent.
+
+## JNI queue/reply ownership confirmed
+
+A direct disassembly of the exported JNI wrappers confirms the bridge mechanics. `shvQueue(String)` obtains the Java UTF string, resolves/calls the native `shv_engine_push` function, then releases the UTF string; the Java method has no return value. `shvReply()` resolves/calls `shv_engine_reply_copy`, converts the returned native C string to a Java string, and frees the copied native buffer. This confirms a push/poll-style interface with copied reply ownership, but it does not reveal whether replies are correlated to individual requests, whether polling consumes them, or the accepted command grammar. Integration must not assume request IDs or one-reply-per-command semantics.
