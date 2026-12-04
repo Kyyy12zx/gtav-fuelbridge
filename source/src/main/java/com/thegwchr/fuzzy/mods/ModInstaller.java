@@ -10,6 +10,8 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Properties;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -72,6 +74,7 @@ public final class ModInstaller {
         int fileCount = 0;
         int entryCount = 0;
         long totalBytes = 0;
+        Set<String> seenPaths = new HashSet<String>();
         try (ZipInputStream input = new ZipInputStream(
                 new BufferedInputStream(new FileInputStream(archive)))) {
             ZipEntry entry;
@@ -79,6 +82,11 @@ public final class ModInstaller {
             while ((entry = input.getNextEntry()) != null) {
                 if (++entryCount > MAX_ENTRIES) throw new IOException("Archive has too many entries");
                 File output = resolveEntry(staging, entry.getName());
+                String normalizedPath = entry.getName().toLowerCase(java.util.Locale.ROOT);
+                if (entry.isDirectory() && normalizedPath.endsWith("/")) {
+                    normalizedPath = normalizedPath.substring(0, normalizedPath.length() - 1);
+                }
+                if (!seenPaths.add(normalizedPath)) throw new IOException("Duplicate archive path");
                 if (entry.isDirectory()) {
                     if (output.exists() && !output.isDirectory()) throw new IOException("Conflicting archive path");
                     if (!output.exists() && !output.mkdirs()) throw new IOException("Cannot create archive directory");
@@ -198,7 +206,7 @@ public final class ModInstaller {
         String[] parts = name.split("/", -1);
         for (String part : parts) {
             if (part.length() == 0 || ".".equals(part) || "..".equals(part)) {
-                if (part.length() == 0 && parts[parts.length - 1].length() == 0) continue;
+                if (part.length() == 0 && parts[parts.length - 1].length() == 0 && part == parts[parts.length - 1]) continue;
                 throw new IOException("Unsafe archive entry path");
             }
         }
