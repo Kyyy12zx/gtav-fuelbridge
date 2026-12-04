@@ -67,3 +67,9 @@ A further cross-reference check found that the six literals discussed above are 
 ## JNI queue/reply ownership confirmed
 
 A direct disassembly of the exported JNI wrappers confirms the bridge mechanics. `shvQueue(String)` obtains the Java UTF string, resolves/calls the native `shv_engine_push` function, then releases the UTF string; the Java method has no return value. `shvReply()` resolves/calls `shv_engine_reply_copy`, converts the returned native C string to a Java string, and frees the copied native buffer. This confirms a push/poll-style interface with copied reply ownership, but it does not reveal whether replies are correlated to individual requests, whether polling consumes them, or the accepted command grammar. Integration must not assume request IDs or one-reply-per-command semantics.
+
+## Loopback IPC evidence
+
+The APK's `libshv.so` imports the socket APIs `socket`, `setsockopt`, `bind`, `listen`, `accept`, `recvfrom`, and `sendto`. Its strings include `ipc: listening on 127.0.0.1:%d`, plus a listen-failure diagnostic. This is strong static evidence that SHV has a loopback-only IPC listener in addition to its JNI queue/reply surface. The actual runtime port, transport used by each JNI method, message framing, and relationship between this listener and the trainer dispatcher are not yet established. No socket connection or command was attempted.
+
+This provides a more concrete next target: trace the listener's bind/receive/send call sites and determine whether the Java JNI queue forwards to that same IPC channel, without guessing a port or sending test commands to the running game.
