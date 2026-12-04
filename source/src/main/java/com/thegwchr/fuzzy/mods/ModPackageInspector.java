@@ -4,6 +4,8 @@ import java.io.File;
 import java.io.IOException;
 import java.util.Enumeration;
 import java.util.Locale;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -71,15 +73,17 @@ public final class ModPackageInspector {
         String dlcPath = null;
         int dlcCount = 0;
         boolean x64 = false;
+        Set<String> seenPaths = new HashSet<String>();
 
         try (ZipFile zip = new ZipFile(archive)) {
             Enumeration<? extends ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {
                 ZipEntry entry = entries.nextElement();
                 if (++count > MAX_ENTRIES) throw new IOException("Archive has too many entries");
-                if (entry.isDirectory()) continue;
-
                 String path = safePath(entry.getName());
+                String normalized = path.toLowerCase(Locale.ROOT);
+                if (!seenPaths.add(normalized)) throw new IOException("Duplicate archive entry path");
+                if (entry.isDirectory()) continue;
                 long size = entry.getSize();
                 if (size > 0) {
                     declaredBytes += size;
@@ -102,13 +106,16 @@ public final class ModPackageInspector {
 
         Type type;
         String message;
-        boolean dlc = dlcCount == 1;
+        boolean dlc = dlcCount == 1 && isCanonicalDlcPath(dlcPath);
         if (dlcCount > 1) {
             type = Type.UNKNOWN;
             message = "Multiple dlc.rpf files found; package layout is ambiguous.";
         } else if (dlc) {
             type = Type.ADD_ON_DLC;
             message = "Add-on DLC archive detected; installation and game compatibility are not verified.";
+        } else if (dlcCount == 1) {
+            type = Type.UNKNOWN;
+            message = "dlc.rpf is not under a dlcpacks/<name>/ directory; package layout is unsupported.";
         } else if (supported > 0) {
             type = Type.LOOSE_ASSETS;
             message = "Supported loose asset files detected; a compatible DLC pack has not been built.";
@@ -136,6 +143,12 @@ public final class ModPackageInspector {
             }
         }
         return value;
+    }
+
+    private static boolean isCanonicalDlcPath(String dlcPath) {
+        String[] parts = dlcPath.split("/");
+        return parts.length == 3 && "dlcpacks".equalsIgnoreCase(parts[0])
+                && parts[1].matches("[A-Za-z0-9_-]{1,64}") && "dlc.rpf".equalsIgnoreCase(parts[2]);
     }
 
     private static String suggestedPackName(String dlcPath) {
