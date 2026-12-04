@@ -203,10 +203,11 @@ public final class ModInstaller {
                 || name.startsWith("/") || name.indexOf(':') >= 0) {
             throw new IOException("Unsafe archive entry path");
         }
-        String[] parts = name.split("/", -1);
+        String normalizedName = name.endsWith("/") ? name.substring(0, name.length() - 1) : name;
+        String[] parts = normalizedName.split("/", -1);
         for (String part : parts) {
             if (part.length() == 0 || ".".equals(part) || "..".equals(part)) {
-                if (part.length() == 0 && parts[parts.length - 1].length() == 0 && part == parts[parts.length - 1]) continue;
+                
                 throw new IOException("Unsafe archive entry path");
             }
         }
