@@ -85,3 +85,9 @@ The socket setup in `JNI_OnLoad` is now traceable, not merely inferred from impo
 - Before dispatch, the server checks the state-gated allowlist; the earlier six-token list is therefore a server-side gate, not evidence of a vehicle-query API.
 
 The JNI `shvQueue(String)` wrapper independently resolves and calls `shv_engine_push`; `shvReply()` independently resolves and calls `shv_engine_reply_copy`. Static evidence does not yet prove that this JNI queue is the same path as the TCP listener, nor whether a command pushed through JNI is processed by the same dispatcher. The port and framing are documented for analysis only; no client connection or command has been attempted against the game.
+
+## Vehicle telemetry native coverage check
+
+A targeted string-table scan of the target `libshv.so` confirms registrations/resolution names for `GET_VEHICLE_PED_IS_IN`, `GET_ENTITY_COORDS`, `GET_ENTITY_MODEL`, and `GET_ENTITY_HEADING`, alongside many vehicle mutation natives. It does not contain the expected query names `GET_ENTITY_SPEED`, `GET_ENTITY_VELOCITY`, or `GET_IS_VEHICLE_ENGINE_RUNNING`. The presence of the first group only shows those native names are referenced by SHV; it does not establish a public read-only command or a serialized reply for Java. The absence of the latter names in this library's strings is not proof the underlying game engine lacks those natives, only that this SHV binary does not visibly resolve them by those names.
+
+Current consequence: the fuel model's required inputs (stable current vehicle handle, speed, and engine-running state) still have no verified read path. Do not call `FuelController.updateVehicle` from a timer with guessed/default values; doing so would create incorrect fuel loss or associate fuel with the wrong vehicle. The standalone ARM64 library remains a model only, not a functioning game integration.
