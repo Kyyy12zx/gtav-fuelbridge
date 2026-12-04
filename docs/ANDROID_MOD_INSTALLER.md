@@ -14,7 +14,7 @@ This module is the first implementation slice for bringing a mod-import workflow
 
 ## Not implemented yet
 
-- Android document-picker / SAF UI and progress display.
+- Android document-picker / SAF UI and progress display. The pure-Java `ModImportCoordinator` now accepts the `InputStream` returned by `ContentResolver.openInputStream(uri)`, so an Android host can pass the selected document without adding Android dependencies to this core.
 - RAR and OIV parsing. OIV is not assumed to be a plain ZIP; its manifest/install operations need separate validation.
 - Direct ASI/native library loading. Importing an `.asi` or `.so` file is not proof it is compatible or loaded by the game.
 - Automatic destination mapping for game assets. Each mod type needs an explicit, validated destination rule.
