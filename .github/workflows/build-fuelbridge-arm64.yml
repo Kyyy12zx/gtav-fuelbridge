@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'source/src/main/cpp/**'
+      - 'source/src/main/java/**'
       - 'source/scripts/build-android-arm64.sh'
       - '.github/workflows/build-fuelbridge-arm64.yml'
 
@@ -25,7 +26,7 @@ jobs:
       - name: Validate Java and C++ source
         run: |
           mkdir -p /tmp/fuelbridge-java-check
-          javac -d /tmp/fuelbridge-java-check source/src/main/java/com/thegwchr/fuzzy/fuel/FuelBridge.java
+          javac -d /tmp/fuelbridge-java-check $(find source/src/main/java -name '*.java' -print)
           g++ -std=c++17 -Wall -Wextra -Werror -fsyntax-only \
             -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
             source/src/main/cpp/fuelbridge.cpp
