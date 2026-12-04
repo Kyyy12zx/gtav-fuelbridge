@@ -61,9 +61,21 @@ public final class ModImportCoordinator {
             closeQuietly(selected);
             throw new IOException("Invalid document name");
         }
-        File staged = copyToCache(selected, appPrivateCache, "selected-file-", ".tmp",
+        String lowerName = displayName.toLowerCase(Locale.ROOT);
+        String suffix = looseFileSuffix(lowerName);
+        if (suffix == null) {
+            closeQuietly(selected);
+            throw new IOException("Unsupported loose mod file type");
+        }
+        File staged = copyToCache(selected, appPrivateCache, "selected-file-", suffix,
                 LooseFileImporter.MAX_FILE_BYTES);
         try {
+            ModInputFormat.Type type = ModInputFormat.detect(staged);
+            if (type != ModInputFormat.Type.ASI
+                    && type != ModInputFormat.Type.ANDROID_NATIVE_SO
+                    && type != ModInputFormat.Type.LOOSE_ASSET) {
+                throw new IOException("Unsupported loose mod file type");
+            }
             File named = new File(staged.getParentFile(), displayName);
             if (named.exists()) throw new IOException("Temporary filename collision");
             if (!staged.renameTo(named)) throw new IOException("Cannot prepare selected file");
@@ -75,6 +87,12 @@ public final class ModImportCoordinator {
         } finally {
             if (staged.exists()) staged.delete();
         }
+    }
+
+    private static String looseFileSuffix(String name) {
+        String[] allowed = {".asi", ".so", ".yft", ".ytd", ".ydd", ".ymt", ".meta", ".ydr"};
+        for (String suffix : allowed) if (name.endsWith(suffix)) return suffix;
+        return null;
     }
 
     private static boolean isSafeDisplayName(String name) {
