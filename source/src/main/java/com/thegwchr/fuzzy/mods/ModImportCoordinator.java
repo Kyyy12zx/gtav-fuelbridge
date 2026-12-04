@@ -80,7 +80,7 @@ public final class ModImportCoordinator {
     private static boolean isSafeDisplayName(String name) {
         if (name == null || name.length() == 0 || name.length() > 128
                 || !name.equals(name.trim()) || name.equals(".") || name.equals("..")
-                || name.indexOf('/') >= 0 || name.indexOf('\\\\') >= 0) {
+                || name.indexOf('/') >= 0 || name.indexOf('\\') >= 0) {
             return false;
         }
         for (int i = 0; i < name.length(); i++) {
