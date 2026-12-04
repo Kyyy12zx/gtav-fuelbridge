@@ -29,3 +29,28 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 8
 }
+
+
+// Collect every build output and runtime dependency needed by an Android host.
+// The AAR alone is not self-contained: the Java core and LuaJ runtime are separate.
+tasks.register('androidIntegrationBundle', Zip) {
+    dependsOn(tasks.named('jar'), ':android-integration:assembleRelease')
+
+    archiveFileName = 'android-mod-integration-bundle.zip'
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+
+    from(tasks.named('jar')) {
+        into 'core'
+    }
+    from(configurations.runtimeClasspath) {
+        into 'libs'
+    }
+    from(project(':android-integration').layout.buildDirectory.dir('outputs/aar')) {
+        include 'android-integration-release.aar'
+        into 'aar'
+    }
+    from(layout.projectDirectory.dir('jniLibs/arm64-v8a')) {
+        include 'libfuelbridge.so'
+        into 'jni/arm64-v8a'
+    }
+}
