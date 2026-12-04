@@ -5,10 +5,6 @@ plugins {
 group = 'com.thegwchr.fuzzy'
 version = '0.1.0'
 
-repositories {
-    mavenCentral()
-}
-
 dependencies {
     // Pure-Java Lua runtime; avoid JSE platform globals in Android integration.
     api 'org.luaj:luaj-jse:3.0.1'
