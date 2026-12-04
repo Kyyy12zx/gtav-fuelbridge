@@ -17,21 +17,21 @@ Provide an Android-native mod loading system for the GTA V ARM64 APK so users ca
 Android/data/com.thegwchr.fuzzy/files/mods/
   scripts/
     example-hud/
-      mod.json
+      mod.properties
       main.lua
 ```
 
 Example manifest:
 
-```json
-{
-  "id": "example-hud",
-  "name": "Example HUD",
-  "version": "1.0.0",
-  "entry": "main.lua",
-  "api": 1
-}
+```properties
+id=example-hud
+name=Example HUD
+version=1.0.0
+entry=main.lua
+api=1
 ```
+
+Stage 1 catalog implementation: `ModCatalog.java` discovers packages, validates manifest and entry paths, limits scanning to 128 packages, and reports whether a `.enabled` marker exists. It does not execute Lua or call GTA natives.
 
 ## Runtime architecture
 
