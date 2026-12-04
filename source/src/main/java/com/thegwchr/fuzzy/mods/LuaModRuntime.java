@@ -83,6 +83,10 @@ public final class LuaModRuntime {
     private Globals createRestrictedGlobals(final String modId) {
         final Globals globals = new Globals();
         globals.load(new BaseLib());
+        // BaseLib creates a placeholder package table without package.loaded.
+        // TableLib treats any non-nil package as fully initialized and indexes
+        // package.loaded, so remove the unsupported package namespace first.
+        globals.set("package", LuaValue.NIL);
         globals.load(new TableLib());
         globals.load(new StringLib());
         globals.load(new MathLib());
