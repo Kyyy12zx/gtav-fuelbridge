@@ -141,7 +141,7 @@ public final class ModCatalog {
     }
 
     private static boolean validEntry(String entry) {
-        if (entry == null || entry.length() > 128 || entry.startsWith("/") || entry.indexOf('\\\\') >= 0) return false;
+        if (entry == null || entry.length() > 128 || entry.startsWith("/") || entry.indexOf('\\') >= 0) return false;
         if (!entry.endsWith(".lua")) return false;
         String[] parts = entry.split("/");
         for (String part : parts) {
