@@ -131,7 +131,8 @@ public final class OivManifestInspector {
                 || path.indexOf('\\') >= 0 || path.indexOf(':') >= 0) {
             throw new IOException("OIV contains an unsafe path");
         }
-        String[] parts = path.split("/", -1);
+        String normalizedPath = path.endsWith("/") ? path.substring(0, path.length() - 1) : path;
+        String[] parts = normalizedPath.split("/", -1);
         for (String part : parts) {
             if (part.length() == 0 || ".".equals(part) || "..".equals(part)) {
                 throw new IOException("OIV contains an unsafe path");
