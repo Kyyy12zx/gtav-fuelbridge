@@ -18,6 +18,25 @@ public final class ModImportCoordinator {
     private static final long MAX_ARCHIVE_BYTES = 128L * 1024L * 1024L;
     private ModImportCoordinator() {}
 
+    /**
+     * Inspects a SAF-selected ZIP without installing or modifying any game files.
+     * The staged archive is removed whether inspection succeeds or fails.
+     */
+    public static ModPackageInspector.Inspection inspectSelectedZip(InputStream selected,
+            String displayName, File appPrivateCache) throws IOException {
+        if (selected == null) throw new IOException("Selected document stream is unavailable");
+        if (displayName == null || !displayName.toLowerCase(Locale.ROOT).endsWith(".zip")) {
+            closeQuietly(selected);
+            throw new IOException("Choose a ZIP archive");
+        }
+        File staged = copyToCache(selected, appPrivateCache, "inspect-mod-", ".zip", MAX_ARCHIVE_BYTES);
+        try {
+            return ModPackageInspector.inspect(staged);
+        } finally {
+            if (staged.exists() && !staged.delete()) staged.deleteOnExit();
+        }
+    }
+
     public static ModInstaller.InstalledMod importZip(InputStream selected,
             String displayName, File appPrivateCache, File modsRoot, String id, String name)
             throws IOException {
