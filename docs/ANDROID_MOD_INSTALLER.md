@@ -7,7 +7,8 @@ This module is the first implementation slice for bringing a mod-import workflow
 - Imports user-selected **ZIP** archives into a caller-provided app-private mods directory.
 - Imports one loose file (including `.asi` or `.so`) into a chosen app-private folder as inert data, with a 64 MiB limit and collision-safe finalization.
 - Identifies ZIP, RAR4, RAR5, OIV, ASI, Android `.so`, and common loose GTA asset extensions.
-- Inspects an OIV `assembly.xml` manifest read-only, with a 1 MiB limit and XML external-entity/DOCTYPE protections; reports package name and operation counts only.
+- Inspects an OIV `assembly.xml` manifest read-only, with a 1 MiB limit and XML external-entity/DOCTYPE protections; reports package name, operation counts, and bounded payload inventory.
+- OIV inspection rejects unsafe/duplicate paths and caps the archive at 4,096 entries and 128 MiB declared payload.
 - Extracts ZIP packages into a temporary staging directory and renames only after successful extraction.
 - Rejects absolute paths, traversal segments, backslashes, drive-style paths, duplicate entries, and duplicate mod IDs.
 - Limits extraction to 2,048 entries, 64 MiB per file, and 128 MiB total uncompressed data.
