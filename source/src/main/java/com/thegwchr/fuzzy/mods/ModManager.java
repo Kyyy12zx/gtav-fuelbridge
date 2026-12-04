@@ -2,6 +2,8 @@ package com.thegwchr.fuzzy.mods;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -57,7 +59,10 @@ public final class ModManager {
                     results.add(new LoadResult(mod.id, false, initError.getMessage()));
                 }
             } catch (Exception error) {
-                results.add(new LoadResult(mod.id, false, error.getMessage()));
+                StringWriter diagnostic = new StringWriter();
+                error.printStackTrace(new PrintWriter(diagnostic));
+                results.add(new LoadResult(mod.id, false,
+                        error.getMessage() + "\\n" + diagnostic.toString()));
             }
         }
         return Collections.unmodifiableList(results);
