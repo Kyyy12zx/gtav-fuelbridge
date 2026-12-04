@@ -6,7 +6,6 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
-/** Java-side contract for libfuelbridge.so. All vehicle IDs must be stable and positive. */
 public final class FuelBridge {
     static { System.loadLibrary("fuelbridge"); }
     private FuelBridge() {}
@@ -15,6 +14,7 @@ public final class FuelBridge {
     public static native double nativeUpdateIdle(long vehicleId, double elapsedSeconds, double litresPerHour);
     public static native double nativeRefuel(long vehicleId, double amountLitres);
     public static native void nativeSetTank(long vehicleId, double capacityLitres, double currentLitres);
+    public static native void nativeEnsureTank(long vehicleId, double capacityLitres);
     public static native double nativeGetFuel(long vehicleId);
     public static native double nativeGetCapacity(long vehicleId);
     public static native String nativeSaveData();
