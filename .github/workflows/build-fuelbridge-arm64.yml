@@ -47,6 +47,8 @@ jobs:
         run: |
           chmod +x source/scripts/build-android-arm64.sh
           source/scripts/build-android-arm64.sh
+      - name: Package complete Android integration bundle
+        run: gradle -p source androidIntegrationBundle --no-daemon
       - name: Verify Android ELF architecture
         run: |
           file source/jniLibs/arm64-v8a/libfuelbridge.so
@@ -62,4 +64,10 @@ jobs:
         with:
           name: fuelbridge-arm64-library
           path: source/jniLibs/arm64-v8a/libfuelbridge.so
+          if-no-files-found: error
+      - name: Upload complete Android integration bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-mod-integration-bundle
+          path: source/build/distributions/android-mod-integration-bundle.zip
           if-no-files-found: error
