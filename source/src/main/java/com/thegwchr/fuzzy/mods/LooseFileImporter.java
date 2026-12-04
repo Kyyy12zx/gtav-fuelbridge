@@ -28,7 +28,7 @@ public final class LooseFileImporter {
         if (!root.isDirectory()) throw new IOException("Destination is not a directory");
         String name = source.getName();
         if (name.length() == 0 || name.equals(".") || name.equals("..")
-                || name.indexOf('/') >= 0 || name.indexOf('\\\\') >= 0) {
+                || name.indexOf('/') >= 0 || name.indexOf('\\') >= 0) {
             throw new IOException("Invalid source filename");
         }
         File target = new File(root, name).getCanonicalFile();
