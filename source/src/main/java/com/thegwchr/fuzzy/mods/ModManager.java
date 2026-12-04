@@ -48,9 +48,14 @@ public final class ModManager {
             }
             try {
                 LuaModRuntime.LuaScriptInstance instance = runtime.load(mod);
-                instances.add(instance);
-                instance.callInit();
-                results.add(new LoadResult(mod.id, true, null));
+                try {
+                    instance.callInit();
+                    instances.add(instance);
+                    results.add(new LoadResult(mod.id, true, null));
+                } catch (RuntimeException initError) {
+                    instance.stop();
+                    results.add(new LoadResult(mod.id, false, initError.getMessage()));
+                }
             } catch (Exception error) {
                 results.add(new LoadResult(mod.id, false, error.getMessage()));
             }
