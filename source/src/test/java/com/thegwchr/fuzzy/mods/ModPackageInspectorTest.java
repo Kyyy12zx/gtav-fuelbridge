@@ -39,6 +39,23 @@ public class ModPackageInspectorTest {
         assertNull(result.suggestedPackName);
     }
 
+    @Test public void rejectsDlcRpfOutsideExpectedPackLayout() throws Exception {
+        File archive = zip("bad-layout.zip", "somewhere/dlc.rpf");
+        ModPackageInspector.Inspection result = ModPackageInspector.inspect(archive);
+        assertEquals(ModPackageInspector.Type.UNKNOWN, result.type);
+        assertNull(result.suggestedPackName);
+    }
+
+    @Test public void rejectsCaseInsensitiveDuplicateEntries() throws Exception {
+        File archive = zip("duplicate.zip", "dlcpacks/test/dlc.rpf", "DLCPACKS/TEST/DLC.RPF");
+        try {
+            ModPackageInspector.inspect(archive);
+            fail("Expected duplicate path rejection");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("Duplicate"));
+        }
+    }
+
     @Test public void detectsLooseAssetsAndPcPaths() throws Exception {
         File archive = zip("vehicle.zip", "x64/vehicles/example.yft",
                 "x64/vehicles/example.ytd", "data/vehicles.meta");
