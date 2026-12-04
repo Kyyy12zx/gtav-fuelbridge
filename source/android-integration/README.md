@@ -1,6 +1,6 @@
 # Android SAF adapter (host-module source)
 
-This adapter connects Android's Storage Access Framework to the pure-Java import core. It does **not** modify or patch the original GTA APK by itself.
+This adapter connects Android's Storage Access Framework to the mod-import core and is packaged as an Android library (AAR). It does **not** modify or patch the original GTA APK by itself.
 
 ## 1. Add the adapter
 
@@ -55,8 +55,9 @@ For the currently supported ZIP-only private-folder import, call `SafModImport.i
 
 ## 3. Current limitations
 
-- The current repository's `source` module is a Java library, not an Android application.
-- There is no Android manifest, Activity, menu source, or Android Gradle Plugin module here to connect the picker to the installed GTA APK.
+- `android-integration` builds as a reusable Android library AAR; it is not a complete application.
+- There is no original GTA Activity/menu source in this repository, so the AAR is not yet connected to the installed GTA APK.
+- Build it with `gradle -p source :android-integration:assembleRelease`; the output is `source/android-integration/build/outputs/aar/android-integration-release.aar`.
 - The example uses app-private storage. It does not write into GTA's protected native-library directory.
 - ZIP inspection and private-folder extraction exist; neither installs DLC into the game.
 - RAR4/RAR5 are signature-detected only; decompression/extraction is not implemented.
