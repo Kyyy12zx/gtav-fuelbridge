@@ -14,13 +14,17 @@ The APK contains `lib/arm64-v8a/libshv.so`. The DEX class `com.thegwchr.fuzzy.GT
 
 The JNI exports in `libshv.so` match those method names. A scan of all DEX code items found no Java invoke-static/invoke-static-range call sites for `shvQueue`, `shvReply`, `shvEngineReady`, or `shvTickCount`. This means the bridge is exposed to Java but is not called by the APK's existing Java bytecode. An added Java integration layer would need to call it explicitly and respect the game's activity/lifecycle.
 
-The `shvQueue` JNI method accepts a Java string and passes it into the native SHV engine bridge. The APK contains status/error responses including `err native engine not ready`, `err game paused`, `err native trainer unavailable`, `err trainer busy`, and `err offline only`. These confirm asynchronous/stateful command handling, but do not establish the exact command grammar.
+The DEX method descriptors were independently decoded: `shvQueue(String)` returns `void` (`(Ljava/lang/String;)V`), `shvReply()` returns `String`, `shvEngineReady()` and `shvOnlineLocked()` return `boolean`, and `shvTickCount()` returns `int`. All five methods have DEX access flags `0x109` (public, static, native), so the reflection adapter can invoke them with a null receiver. `shvQueue` returning normally only confirms that the JNI call returned; it is not an acknowledgement that a command was accepted or completed. The APK contains status/error responses including `err native engine not ready`, `err game paused`, `err native trainer unavailable`, `err trainer busy`, and `err offline only`. These confirm asynchronous/stateful command handling, but do not establish the exact command grammar.
 
 ## Native command evidence
 
 The native library contains vehicle-related native handlers including `GET_VEHICLE_PED_IS_IN`, `GET_ENTITY_COORDS`, `GET_ENTITY_MODEL`, `GET_ENTITY_HEADING`, and `SET_VEHICLE_ENGINE_ON`. It also contains command/reply strings for existing trainer actions, such as vehicle model usage and queued/unsupported responses.
 
 Static string inspection confirms trainer command families for status/player state, weather/time, teleport/waypoint, vehicle spawn/fix/delete/destroy, engine toggle, and vehicle/player protection. This is evidence of an existing dispatcher, not proof that arbitrary read-only native queries are supported. No command was executed during this inspection.
+
+## Java adapter and lifecycle checks
+
+The APK's DEX also confirms `GTAVNativeActivity.onCreate(Bundle)`, `onResume()`, `onPause()`, and `onDestroy()` are instance lifecycle methods. The current `ShvBridge` adapter resolves the five public static native bridge methods by reflection and deliberately does not invent command strings. It is not yet attached to an activity lifecycle or called by the game, because doing so before queue semantics and thread ownership are known could interfere with gameplay.
 
 ## Still unverified
 
