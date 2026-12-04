@@ -66,6 +66,26 @@ public class ModInstallerTest {
         }
     }
 
+    @Test public void rejectsCaseInsensitiveDuplicatePaths() throws Exception {
+        File archive = new File(temporary.getRoot(), "dupes.zip");
+        try (ZipOutputStream output = new ZipOutputStream(new FileOutputStream(archive))) {
+            output.putNextEntry(new ZipEntry("Data/file.txt"));
+            output.write(1);
+            output.closeEntry();
+            output.putNextEntry(new ZipEntry("data/FILE.TXT"));
+            output.write(2);
+            output.closeEntry();
+        }
+        File root = temporary.newFolder("duplicate-path-mods");
+        try {
+            ModInstaller.installZip(archive, root, "dupe-path", "Duplicate Path");
+            fail("Expected case-insensitive duplicate path rejection");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("Duplicate"));
+        }
+        assertFalse(new File(root, ".dupe-path.installing").exists());
+    }
+
     private File zip(String name, String entry, String value) throws IOException {
         File archive = new File(temporary.getRoot(), name);
         try (ZipOutputStream output = new ZipOutputStream(new FileOutputStream(archive))) {
