@@ -1,0 +1,43 @@
+name: Build FuelBridge (ARM64)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'source/src/main/cpp/**'
+      - 'source/scripts/build-android-arm64.sh'
+      - '.github/workflows/build-fuelbridge-arm64.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Install Android SDK and NDK
+        uses: android-actions/setup-android@v3
+      - name: Install pinned NDK and CMake
+        run: |
+          sdkmanager --install 'ndk;27.2.12479018' 'cmake;3.22.1'
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - name: Validate Java and C++ source
+        run: |
+          mkdir -p /tmp/fuelbridge-java-check
+          javac -d /tmp/fuelbridge-java-check source/src/main/java/com/thegwchr/fuzzy/fuel/FuelBridge.java
+          g++ -std=c++17 -Wall -Wextra -Werror -fsyntax-only \
+            -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
+            source/src/main/cpp/fuelbridge.cpp
+      - name: Build ARM64 library
+        run: |
+          chmod +x source/scripts/build-android-arm64.sh
+          source/scripts/build-android-arm64.sh
+      - name: Verify Android ELF architecture
+        run: |
+          file source/jniLibs/arm64-v8a/libfuelbridge.so
+          readelf -h source/jniLibs/arm64-v8a/libfuelbridge.so | grep -E 'Class:|Machine:'
+      - name: Upload ARM64 library artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuelbridge-arm64-library
+          path: source/jniLibs/arm64-v8a/libfuelbridge.so
+          if-no-files-found: error
