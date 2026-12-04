@@ -110,8 +110,8 @@ public final class OivManifestInspector {
             factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
             factory.setXIncludeAware(false);
             factory.setExpandEntityReferences(false);
-            try { factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, ""); } catch (IllegalArgumentException ignored) {}
-            try { factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, ""); } catch (IllegalArgumentException ignored) {}
+            try { factory.setAttribute("http://javax.xml.XMLConstants/property/accessExternalDTD", ""); } catch (IllegalArgumentException ignored) {}
+            try { factory.setAttribute("http://javax.xml.XMLConstants/property/accessExternalSchema", ""); } catch (IllegalArgumentException ignored) {}
             Document document = factory.newDocumentBuilder().parse(new ByteArrayInputStream(xml));
             Element root = document.getDocumentElement();
             String name = firstText(root, "name");
