@@ -14,7 +14,13 @@ The APK contains `lib/arm64-v8a/libshv.so`. Exported JNI methods include:
 
 The `shvQueue` JNI method accepts a Java string and passes it into the native SHV engine bridge. The APK contains status/error responses including `err native engine not ready`, `err game paused`, `err native trainer unavailable`, `err trainer busy`, and `err offline only`. These confirm asynchronous/stateful command handling, but do not establish the exact command grammar.
 
-The native library contains vehicle-related handlers including `GET_VEHICLE_PED_IS_IN`, `GET_ENTITY_COORDS`, `GET_ENTITY_MODEL`, `GET_ENTITY_HEADING`, and `SET_VEHICLE_ENGINE_ON`.
+The native library contains vehicle-related native handlers including `GET_VEHICLE_PED_IS_IN`, `GET_ENTITY_COORDS`, `GET_ENTITY_MODEL`, `GET_ENTITY_HEADING`, and `SET_VEHICLE_ENGINE_ON`.
+
+## Additional binary evidence
+
+Static string inspection confirms trainer command families for status/player state, weather/time, teleport/waypoint, vehicle spawn/fix/delete/destroy, engine toggle, and vehicle/player protection. Replies include coordinate and vehicle identifiers for some existing trainer actions.
+
+This is evidence that the APK has an existing command dispatcher, not proof that arbitrary native queries are supported. No command was executed during this inspection.
 
 ## Still unverified
 
