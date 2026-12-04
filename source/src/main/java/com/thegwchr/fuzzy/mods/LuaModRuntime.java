@@ -12,8 +12,6 @@ import org.luaj.vm2.LuaValue;
 import org.luaj.vm2.Varargs;
 import org.luaj.vm2.compiler.LuaC;
 import org.luaj.vm2.lib.BaseLib;
-import org.luaj.vm2.lib.MathLib;
-import org.luaj.vm2.lib.StringLib;
 import org.luaj.vm2.lib.VarArgFunction;
 import org.luaj.vm2.LoadState;
 
@@ -82,10 +80,9 @@ public final class LuaModRuntime {
     private Globals createRestrictedGlobals(final String modId) {
         final Globals globals = new Globals();
         globals.load(new BaseLib());
-        // Omit TableLib: LuaJ's TableLib expects package.loaded, while this
-        // restricted runtime intentionally does not expose the package system.
-        globals.load(new StringLib());
-        globals.load(new MathLib());
+        // Keep the initial runtime deliberately minimal: BaseLib only.
+        // String/table/math/package libraries are not needed by the current
+        // callback API and can be added later with an explicit allowlist.
         LoadState.install(globals);
         LuaC.install(globals);
 
