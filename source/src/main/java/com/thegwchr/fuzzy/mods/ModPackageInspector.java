@@ -30,17 +30,24 @@ public final class ModPackageInspector {
         public final int supportedAssets;
         public final int unsupportedAssets;
         public final boolean hasDlcRpf;
+        public final int dlcRpfCount;
+        public final String dlcRpfPath;
+        public final String suggestedPackName;
         public final boolean hasPcX64Paths;
         public final String message;
 
         private Inspection(Type type, int entries, int supportedAssets,
-                int unsupportedAssets, boolean hasDlcRpf, boolean hasPcX64Paths,
+                int unsupportedAssets, boolean hasDlcRpf, int dlcRpfCount,
+                String dlcRpfPath, String suggestedPackName, boolean hasPcX64Paths,
                 String message) {
             this.type = type;
             this.entries = entries;
             this.supportedAssets = supportedAssets;
             this.unsupportedAssets = unsupportedAssets;
             this.hasDlcRpf = hasDlcRpf;
+            this.dlcRpfCount = dlcRpfCount;
+            this.dlcRpfPath = dlcRpfPath;
+            this.suggestedPackName = suggestedPackName;
             this.hasPcX64Paths = hasPcX64Paths;
             this.message = message;
         }
@@ -61,7 +68,8 @@ public final class ModPackageInspector {
         int supported = 0;
         int unsupported = 0;
         long declaredBytes = 0;
-        boolean dlc = false;
+        String dlcPath = null;
+        int dlcCount = 0;
         boolean x64 = false;
 
         try (ZipFile zip = new ZipFile(archive)) {
@@ -83,7 +91,7 @@ public final class ModPackageInspector {
                 String lower = path.toLowerCase(Locale.ROOT);
                 String[] parts = lower.split("/");
                 String file = parts[parts.length - 1];
-                if ("dlc.rpf".equals(file)) dlc = true;
+                if ("dlc.rpf".equals(file)) { dlcCount++; if (dlcPath == null) dlcPath = path; }
                 if (lower.startsWith("x64/") || lower.contains("/x64/")) x64 = true;
 
                 String extension = extension(file);
@@ -94,7 +102,11 @@ public final class ModPackageInspector {
 
         Type type;
         String message;
-        if (dlc) {
+        boolean dlc = dlcCount == 1;
+        if (dlcCount > 1) {
+            type = Type.UNKNOWN;
+            message = "Multiple dlc.rpf files found; package layout is ambiguous.";
+        } else if (dlc) {
             type = Type.ADD_ON_DLC;
             message = "Add-on DLC archive detected; installation and game compatibility are not verified.";
         } else if (supported > 0) {
@@ -107,7 +119,9 @@ public final class ModPackageInspector {
             type = Type.UNKNOWN;
             message = "No supported GTA V mod structure was recognized.";
         }
-        return new Inspection(type, count, supported, unsupported, dlc, x64, message);
+        String packName = dlc ? suggestedPackName(dlcPath) : null;
+        return new Inspection(type, count, supported, unsupported, dlc, dlcCount,
+                dlcPath, packName, x64, message);
     }
 
     private static String safePath(String value) throws IOException {
@@ -122,6 +136,15 @@ public final class ModPackageInspector {
             }
         }
         return value;
+    }
+
+    private static String suggestedPackName(String dlcPath) {
+        String[] parts = dlcPath.split("/");
+        if (parts.length >= 3 && "dlcpacks".equalsIgnoreCase(parts[parts.length - 3])) {
+            return parts[parts.length - 2];
+        }
+        if (parts.length >= 2) return parts[parts.length - 2];
+        return null;
     }
 
     private static String extension(String file) {
