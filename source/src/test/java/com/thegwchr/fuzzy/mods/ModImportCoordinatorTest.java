@@ -29,6 +29,23 @@ public class ModImportCoordinatorTest {
         assertEquals(0, cache.list().length);
     }
 
+    @Test public void inspectsSelectedDlcZipWithoutInstallingIt() throws Exception {
+        File archive = new File(temporary.getRoot(), "addon.zip");
+        try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(archive))) {
+            zip.putNextEntry(new ZipEntry("dlcpacks/sample/dlc.rpf"));
+            zip.write(new byte[] {1, 2, 3});
+            zip.closeEntry();
+        }
+        File cache = temporary.newFolder("inspect-cache");
+        File mods = temporary.newFolder("mods");
+        ModPackageInspector.Inspection result = ModImportCoordinator.inspectSelectedZip(
+                new ByteArrayInputStream(read(archive)), "addon.zip", cache);
+
+        assertEquals(ModPackageInspector.Type.ADD_ON_DLC, result.type);
+        assertEquals(0, cache.list().length);
+        assertEquals(0, mods.list().length);
+    }
+
     @Test public void rejectsNonZipSelectedDocument() throws Exception {
         try {
             ModImportCoordinator.importZip(new ByteArrayInputStream(new byte[] {1}),
