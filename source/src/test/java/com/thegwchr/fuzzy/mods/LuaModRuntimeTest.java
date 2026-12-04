@@ -29,7 +29,10 @@ public class LuaModRuntimeTest {
         List<ModManager.LoadResult> results = manager.reload(root);
 
         assertEquals(1, results.size());
-        assertTrue("Mod load failed: " + results.get(0).error, results.get(0).loaded);
+        if (!results.get(0).loaded) {
+            System.out.println("LUA_LOAD_DIAGNOSTIC: " + results.get(0).error);
+            fail("Mod load failed: " + results.get(0).error);
+        }
         assertEquals(1, manager.loadedCount());
         manager.tick();
         manager.draw();
