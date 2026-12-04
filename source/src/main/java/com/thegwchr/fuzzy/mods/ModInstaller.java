@@ -191,7 +191,7 @@ public final class ModInstaller {
     }
 
     private static File resolveEntry(File root, String name) throws IOException {
-        if (name == null || name.length() == 0 || name.indexOf('\\\\') >= 0
+        if (name == null || name.length() == 0 || name.indexOf(92) >= 0
                 || name.startsWith("/") || name.indexOf(':') >= 0) {
             throw new IOException("Unsafe archive entry path");
         }
