@@ -93,7 +93,13 @@ public final class ModImportCoordinator {
             closeQuietly(selected);
             throw new IOException("Private cache path is not a directory");
         }
-        File staged = File.createTempFile(prefix, suffix, root);
+        final File staged;
+        try {
+            staged = File.createTempFile(prefix, suffix, root);
+        } catch (IOException failure) {
+            closeQuietly(selected);
+            throw failure;
+        }
         long total = 0;
         try (InputStream input = new BufferedInputStream(selected);
              BufferedOutputStream output = new BufferedOutputStream(new FileOutputStream(staged))) {
