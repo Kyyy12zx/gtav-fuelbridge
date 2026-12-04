@@ -28,7 +28,7 @@ jobs:
           packages: 'platform-tools'
       - name: Install pinned NDK and CMake
         run: |
-          sdkmanager --install 'ndk;27.2.12479018' 'cmake;3.22.1'
+          sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
       - name: Validate Java and C++ source
         run: |
