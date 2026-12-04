@@ -11,7 +11,7 @@ repositories {
 
 dependencies {
     // Pure-Java Lua runtime; avoid JSE platform globals in Android integration.
-    api 'org.luaj:luaj-jse:3.0.1'
+    api 'org.luaj:luaj-jse:3.0.1'\n    testImplementation 'junit:junit:4.13.2'
 }
 
 java {
