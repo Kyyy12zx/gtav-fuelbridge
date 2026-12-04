@@ -22,6 +22,8 @@ public class OivManifestInspectorTest {
             assertEquals(1, summary.replaceOperations);
             assertEquals(1, summary.deleteOperations);
             assertTrue(summary.hasArchiveOperations);
+            assertEquals(1, summary.payloadFiles);
+            assertEquals(4L, summary.declaredPayloadBytes);
         } finally { oiv.delete(); }
     }
 
@@ -37,11 +39,31 @@ public class OivManifestInspectorTest {
         } finally { oiv.delete(); }
     }
 
+    @Test public void rejectsTraversalInOivPayloadPaths() throws Exception {
+        File file = Files.createTempFile("unsafe", ".oiv").toFile();
+        try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(file))) {
+            out.putNextEntry(new ZipEntry("assembly.xml"));
+            out.write("<package/>".getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+            out.putNextEntry(new ZipEntry("../outside.dat"));
+            out.write(1);
+            out.closeEntry();
+        }
+        try {
+            OivManifestInspector.inspect(file);
+            fail("Unsafe OIV path must be rejected");
+        } catch (java.io.IOException expected) { }
+        finally { file.delete(); }
+    }
+
     private static File oiv(String xml) throws Exception {
         File file = Files.createTempFile("test", ".oiv").toFile();
         try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(file))) {
             out.putNextEntry(new ZipEntry("assembly.xml"));
             out.write(xml.getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+            out.putNextEntry(new ZipEntry("content/example.dat"));
+            out.write(new byte[] {1, 2, 3, 4});
             out.closeEntry();
         }
         return file;
