@@ -52,6 +52,26 @@ public class OivManifestInspectorTest {
         finally { file.delete(); }
     }
 
+    @Test public void rejectsDirectoryPathDuplicateWithTrailingSlashDifference() throws Exception {
+        File file = Files.createTempFile("duplicate-dir", ".oiv").toFile();
+        try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(file))) {
+            out.putNextEntry(new ZipEntry("assembly.xml"));
+            out.write("<package/>".getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+            out.putNextEntry(new ZipEntry("content/"));
+            out.closeEntry();
+            out.putNextEntry(new ZipEntry("content"));
+            out.write(1);
+            out.closeEntry();
+        }
+        try {
+            OivManifestInspector.inspect(file);
+            fail("Directory and file aliases must be rejected");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("duplicate"));
+        } finally { file.delete(); }
+    }
+
     @Test public void rejectsTraversalInOivPayloadPaths() throws Exception {
         File file = Files.createTempFile("unsafe", ".oiv").toFile();
         try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(file))) {
